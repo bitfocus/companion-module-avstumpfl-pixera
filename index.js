@@ -1,13 +1,16 @@
-const { InstanceBase, InstanceStatus, runEntrypoint, TCPHelper } = require('@companion-module/base')
+import { InstanceBase, InstanceStatus } from '@companion-module/base'
 
-const Pixera = require('./src/Pixera')
-const config = require('./src/config')
-const actions = require('./src/actions')
-const feedbacks = require('./src/feedbacks')
-const variables = require('./src/variables')
-const presets = require('./src/presets')
+import Pixera from './src/Pixera.js'
+import config from './src/config.js'
+import actions from './src/actions.js'
+import feedbacks from './src/feedbacks.js'
+import variables from './src/variables.js'
+import presets from './src/presets.js'
+import { UpgradeScripts } from './src/upgrades.js'
 
-class PixeraInstance extends InstanceBase {
+export { UpgradeScripts }
+
+export default class PixeraInstance extends InstanceBase {
 		constructor(internal) {
 			super(internal)
 			let self = this
@@ -98,4 +101,3 @@ class PixeraInstance extends InstanceBase {
 		}
 	}
 }
-runEntrypoint(PixeraInstance, [])

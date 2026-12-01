@@ -1,5 +1,5 @@
-const { Regex } = require('@companion-module/base')
-module.exports = {
+import { Regex } from '@companion-module/base'
+export default {
 	getConfigFields() {
 		return [
 			{
@@ -11,7 +11,7 @@ module.exports = {
 			},
 			{
 				type: 'static-text',
-				id: 'info',
+				id: 'info_api',
 				width: 12,
 				label: 'API Function',
 				value: "use API function at your own risk",
@@ -29,7 +29,8 @@ module.exports = {
 				width: 5,
 				label: 'Port',
 				default: 1400,
-				regex: Regex.PORT,
+				min: 1,
+				max: 65535,
 			},
 			{
 				type: 'dropdown',
@@ -55,7 +56,7 @@ module.exports = {
 				type: 'dropdown',
 				label: 'Polling Rate',
 				id: 'polling_rate',
-				isVisible: (configValues) => configValues.polling === true,
+				isVisibleExpression: '$(options:polling)',
 				width: 6,
 				default: 100,
 				choices: [

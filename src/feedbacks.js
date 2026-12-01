@@ -1,8 +1,8 @@
-const { combineRgb } = require('@companion-module/base');
+import { combineRgb } from '@companion-module/base';
 
 const two = (value) => (value < 10 ? '0' : '') + value.toString();
 
-module.exports = {
+export default {
 	initFeedbacks() {
 		let self = this;
 		const timelineChoices = self.getTimelineChoices();

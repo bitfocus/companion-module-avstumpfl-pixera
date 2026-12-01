@@ -4,7 +4,7 @@
 const TRANSPORT_LABELS = { 1: 'Play', 2: 'Pause', 3: 'Stop' };
 const REFRESH_DEBOUNCE = 250;
 
-module.exports = {
+export default {
 	// ---------- lookups ----------
 	// real timelines only (the "Selected Timeline" pseudo entry -1 is never stored here)
 	getTimelines() {
@@ -184,7 +184,10 @@ module.exports = {
 			);
 		}
 		this.VARIABLE_CACHE = {};
-		this.setVariableDefinitions(defs);
+		// base 2.x takes the definitions as an object keyed by variable id
+		let definitions = {};
+		for (let def of defs) definitions[def.variableId] = { name: def.name };
+		this.setVariableDefinitions(definitions);
 		this.updateAllVariables();
 	},
 	// only sends values that changed since the last call
@@ -280,7 +283,7 @@ module.exports = {
 		this.initFeedbacks();
 		this.initVariableDefinitions();
 		this.initPresets();
-		this.checkFeedbacks();
+		this.checkAllFeedbacks();
 	},
 	cancelRefresh() {
 		if (this.refreshTimer) clearTimeout(this.refreshTimer);

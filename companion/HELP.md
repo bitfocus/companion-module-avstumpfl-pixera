@@ -2,6 +2,10 @@
 
 Native implementation of the Pixera JSON/TCP API (default port 1400). Tested against the PIXERA 26.x API.
 
+Version 5 needs Companion 4.3 or newer. On older Companion versions, use version 4.0.0 of this module.
+
+Numeric and text fields that accepted variables before (blend frames, timecode fields, cue names, API method and arguments) still accept `$(...)` variables. Any other field can be switched to an expression with the button next to it.
+
 ** Connection settings
 * **State updates**: *Push* (recommended) lets Pixera send transport changes, applied cues and added/removed cues or timelines the moment they happen. *Poll only* is the old behaviour.
 * **Poll timecode and countdown**: needed for the timecode, countdown and current/next cue variables and feedbacks. 100 ms is a good rate.
@@ -22,10 +26,11 @@ Per live system (e.g. "Server A" becomes `ls_server_a`): `_state`, `_connected`.
 General: `connected`, `api_revision`, `timeline_count`, `selected_timeline`.
 
 ** Presets
-Generated from the connected project and rebuilt when timelines or cues change:
-* **Timeline: <name>**: Play, Pause, Stop, Play/Pause toggle, Previous/Next cue, timecode, countdown and current/next cue displays
-* **GoTo Cues: <name>**: a Next Cue button (blends over 50 frames), then one "go to cue" button per cue, blue while it is the current cue and amber while it is next
-* **Live Systems**: a status button per live system
+Generated from the connected project and rebuilt when timelines or cues change. Each timeline gets its own section, **Timeline: <name>**, with two groups:
+* **Transport, cues and displays**: Play, Pause, Stop, Play/Pause toggle, Previous/Next cue, timecode, countdown and current/next cue displays
+* **GoTo Cues**: a Next Cue button (blends over 50 frames), then one "go to cue" button per cue, blue while it is the current cue and amber while it is next
+
+The **Live Systems** section has a status button per live system.
 
 ** Implemented Commands
 * Timeline Transport Mode

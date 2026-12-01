@@ -1,7 +1,5 @@
-const { InstanceStatus, TCPHelper } = require('@companion-module/base');
-const { debug } = require('console');
-const { forEach } = require('lodash');
-const { isIP } = require('net');
+import { InstanceStatus, TCPHelper } from '@companion-module/base';
+import { isIP } from 'net';
 
 // how often the watchdog checks the link, and how long without any reply before
 // we treat the socket as dead (a killed Pixera can leave the TCP session half-open)
@@ -1384,4 +1382,4 @@ class Pixera {
 	}
 }
 
-module.exports = Pixera;
+export default Pixera;

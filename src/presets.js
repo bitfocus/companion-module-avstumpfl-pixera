@@ -1,4 +1,4 @@
-const { combineRgb } = require('@companion-module/base');
+import { combineRgb } from '@companion-module/base';
 
 const WHITE = combineRgb(255, 255, 255);
 const BLACK = combineRgb(0, 0, 0);
@@ -10,14 +10,18 @@ const BLUE = combineRgb(0, 120, 220);
 
 // Presets are generated from what was discovered in the running Pixera project,
 // so they are rebuilt whenever timelines, cues or live systems change.
-module.exports = {
+// base 2.x: presets are a flat map, and the sections/groups in `structure` decide where they show up.
+export default {
 	initPresets() {
 		let self = this;
 		let presets = {};
+		let structure = [];
+		// a group collects the ids of the presets made for it, in order (see the end of initPresets)
+		const group = (id, name) => ({ id: id, type: 'simple', name: name, presets: [] });
 
-		const button = (category, name, text, actions, feedbacks, style) => ({
-			type: 'button',
-			category: category,
+		const button = (grp, name, text, actions, feedbacks, style) => ({
+			group: grp,
+			type: 'simple',
 			name: name,
 			style: Object.assign(
 				{ text: text, size: 'auto', color: WHITE, bgcolor: GREY },
@@ -47,7 +51,13 @@ module.exports = {
 
 		for (let tl of self.getTimelines()) {
 			if (!tl.nameKnown || !tl.idVarId) continue;
-			let cat = 'Timeline: ' + tl.name;
+			let cat = group(tl.idVarId + '_timeline', 'Transport, cues and displays');
+			let cueCat = group(tl.idVarId + '_goto_cues', 'GoTo Cues');
+			structure.push({
+				id: tl.idVarId,
+				name: 'Timeline: ' + tl.name,
+				definitions: [cat, cueCat],
+			});
 			// text and feedbacks follow the timeline's handle, so renames update the buttons
 			let v = (suffix) => '$(pixera:' + tl.idVarId + '_' + suffix + ')';
 			let key = tl.idVarId;
@@ -111,7 +121,6 @@ module.exports = {
 			);
 
 			// one button per cue, lit while the cue is current (blue) or next (amber)
-			let cueCat = 'GoTo Cues: ' + tl.name;
 			presets[key + '_goto_next_cue'] = button(cueCat, 'Next Cue (blend 50 frames)', v('name') + '\\nNEXT >\\n' + v('next_cue'), [
 				nextCueBlend,
 			]);
@@ -146,11 +155,12 @@ module.exports = {
 			}
 		}
 
+		let liveSystems = group('livesystems_status', 'Status');
 		for (let ls of self.CHOICES_LIVESYSTEMNAME || []) {
 			let varId = (self.LIVESYSTEM_VARIDS || {})[ls.id];
 			if (!ls.label || !varId) continue;
 			presets[varId + '_status'] = button(
-				'Live Systems',
+				liveSystems,
 				'Status ' + ls.label,
 				ls.label + '\\n$(pixera:' + varId + '_state)',
 				[],
@@ -165,6 +175,13 @@ module.exports = {
 			);
 		}
 
-		self.setPresetDefinitions(presets);
+		for (let id in presets) {
+			presets[id].group.presets.push(id);
+			delete presets[id].group;
+		}
+		if (liveSystems.presets.length > 0) {
+			structure.push({ id: 'livesystems', name: 'Live Systems', definitions: [liveSystems] });
+		}
+		self.setPresetDefinitions(structure, presets);
 	},
 };
