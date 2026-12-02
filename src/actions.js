@@ -742,6 +742,7 @@ export default {
 					label: 'Channels',
 					id: 'livesystem_setaudiomaster_volume_channels',
 					default: '1,2',
+					useVariables: true,
 				},
 				{
 					type: 'textinput',
@@ -749,20 +750,27 @@ export default {
 					id: 'livesystem_setaudiomaster_volume_value',
 					default: '1.0',
 					regex: self.REGEX_FLOAT,
+					useVariables: true,
 				},
 			],
 			callback: async (event) => {
 				let opt = event.options;
+				let volume = parseFloat(opt.livesystem_setaudiomaster_volume_value);
+				if (isNaN(volume)) {
+					self.log('warn', 'Audio master volume "' + opt.livesystem_setaudiomaster_volume_value + '" is not a number');
+					return;
+				}
 
-				let channels = opt.livesystem_setaudiomaster_volume_channels.split(',');
+				let channels = String(opt.livesystem_setaudiomaster_volume_channels).split(',');
 				for (let i = 0; i < channels.length; i++) {
+					if (isNaN(parseInt(channels[i]))) continue;
 					self.pixera.sendParams(
 						0,
 						'Pixera.LiveSystems.LiveSystem.setAudioMasterVolume',
 						{
 							handle: parseInt(opt.livesystem_setaudiomaster_volume_livesystem),
 							channel: parseInt(channels[i]),
-							volume: parseFloat(opt.livesystem_setaudiomaster_volume_value),
+							volume: volume,
 						}
 					);
 				}
@@ -4177,8 +4185,8 @@ export default {
 				}
 			},
 		};
-		//set the actions
-		//self.log('debug', 'set actions')
+		Object.assign(actions, self.programmingActions());
+
 		self.setActionDefinitions(actions);
 	},
 };

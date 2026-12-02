@@ -57,6 +57,16 @@ The **Live Systems** section has a status button per live system.
 * Control Action
 * API (e.g. {"jsonrpc":"2.0", "id":9, "method":"Pixera.Compound.startFirstTimeline"})
 
+** Programming actions (PIXERA 25 and newer)
+All times are in seconds. Where a fade can be left empty, Pixera's own fade is used: the one stored on the cue, or the default fade time. Timeline actions also work on "Selected Timeline".
+* Fade to Cue, Go to Cue Number (1, 1.2 or 1.2.3), Fade to Timecode, Timeline Fade (in/out)
+* Default Fade Time: the fade Pixera uses when none is given
+* Cue editing: Rename Cue, Recolor Cue, Move Cue (to the playhead or a time), Cue Jump Target (time, cue or none), Cue Wait, Remove Cue. Pick the cue from the list or type its name.
+* Layer Opacity and Layer Volume, with an optional fade. The layer is a path like `Timeline 1.Layer 1`, or `Timeline 1.Group.Layer 1` from PIXERA 25.2.
+* Resource on Clip (the clip under the playhead), Place Clip (at the playhead or a time), Clip Duration (set the length or add frames). Resources are paths like `Media/Folder/file.mov`.
+* Workspace (screens, mapping, outer/inner compositing or toggle), Preview Camera 1 to 5, Preview Edit (enter, back to the playhead, or take the edit time)
+* Outputs Active (on/off), Test Pattern, On-Screen Statistics
+
 ** Implemented Feedback
 * Timeline: transport is Play / Pause / Stop (boolean)
 * Cue: is the current cue (boolean)
