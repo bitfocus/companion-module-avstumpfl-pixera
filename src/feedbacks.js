@@ -210,6 +210,7 @@ export default {
 				},
 			},
 		};
+		Object.assign(feedbacks, self.dialFeedbacks());
 		self.setFeedbackDefinitions(feedbacks);
 	},
 };

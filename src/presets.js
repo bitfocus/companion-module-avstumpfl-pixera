@@ -182,6 +182,7 @@ export default {
 		if (liveSystems.presets.length > 0) {
 			structure.push({ id: 'livesystems', name: 'Live Systems', definitions: [liveSystems] });
 		}
+		self.addDialPresets(presets, structure);
 		self.setPresetDefinitions(structure, presets);
 	},
 };
