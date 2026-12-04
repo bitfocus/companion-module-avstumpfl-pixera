@@ -30,7 +30,7 @@ Generated from the connected project and rebuilt when timelines or cues change. 
 * **Transport, cues and displays**: Play, Pause, Stop, Play/Pause toggle, Previous/Next cue, timecode, countdown and current/next cue displays
 * **GoTo Cues**: a Next Cue button (blends over 50 frames), then one "go to cue" button per cue, blue while it is the current cue and amber while it is next
 
-The **Live Systems** section has a status button per live system.
+Timelines also get **Dials (Stream Deck+)** and **Displays (Stream Deck+)** groups, see Stream Deck+ Dials below. The **Selected Layer (Stream Deck+)** section has dials and displays for the layer selected in Pixera, and the **Live Systems** section has a status button per live system.
 
 ** Implemented Commands
 * Timeline Transport Mode
@@ -51,6 +51,11 @@ The **Live Systems** section has a status button per live system.
 * Timeline Opacity				
 * Timeline SMPTE Mode				
 * Timeline Fade Opacity			(StartOpacityAnimation)
+* Timeline Opacity Adjust		(set, increase/decrease by step, toggle 0/100%)
+* Layer Opacity Adjust			(pick Timeline, then Layer; set, increase/decrease by step, toggle 0/100%)
+* Layer Position / Size (Scale) / Rotation Adjust	(pick Timeline, Layer and axis; set, increase/decrease by step; Size can change X and Y together keeping the aspect ratio)
+* Dial Sensitivity			(switch a dial between its fine and coarse step)
+* Layer dropdowns also offer Selected Layer(s), and the Timeline dropdown Selected Timeline(s): the action then works on whatever is selected in Pixera
 * Layer Reset
 * Layer Mute/VolumeMute
 * Layer Paramter
@@ -66,6 +71,33 @@ The **Live Systems** section has a status button per live system.
 * Button Text Timeline Timecode (hour, minute, second, frame or full timecode)
 * Button Text Timeline Remain
 * Button Color Live System State
+* Button Style Timeline/Layer Opacity Level
+* Button Style Dial Sensitivity is Coarse (used by the "Displays" presets, e.g. for the Stream Deck+ XL display strip)
+* Button Text Dial Value: shows the value of the timeline/layer parameter picked on that button (name, value, fine/coarse), so every button shows its own value
+
+** Stream Deck+ Dials
+* Put an Adjust action with Decrease on rotate left and Increase on rotate right
+* Put Dial Sensitivity on press to switch between the fine and coarse step; give the dial the same Dial Name in all its actions
+* Turning moves a target value; Pixera gets a smooth fade towards it (updated every 20 ms), also while you keep turning. Set to Value and Toggle still jump right away
+* Turning fast moves up to 3 steps per tick (fixed, no setting), from none at 250 ms or slower between ticks to the full 3x at 30 ms
+* Presets: every Timeline section has a Dials (Stream Deck+) group with timeline opacity, and per layer opacity, position X/Y, size and rotation Z; the Selected Layer (Stream Deck+) section has a set of dials for the layer selected in Pixera
+* Dial presets show their own value through the Dial Value feedback
+* Every dial preset has a matching display preset for the button below it (e.g. the display strip of a Stream Deck+ XL), in the Displays (Stream Deck+) group next to it: same value text, orange on the coarse step, press switches fine/coarse
+* Dial and display presets hide the top bar so the value has the whole button
+* Display presets for the selected layer show the selected timeline, layer and its values
+* Steps are applied from the module's own copy of the value, so fast turns stay smooth
+* Position, size and rotation use the x/y/z parameters of the layer's Position, Scale (or Size) and Rotation nodes (API rev 481)
+* Size is read and written through the node values (Node.getValues/setValues), which are in the pixels the Pixera UI shows; the log lists the Size parameters found per layer
+
+** Dial variables
+* `timeline_opacity_<timeline name>` in percent, for every timeline
+* `layer_<timeline name>_<layer name>_opacity` in percent, for every layer
+* `layer_<timeline name>_<layer name>_position_x` (and `_y`, `_z`, `scale_*`, `rotation_*`) for parameters used on a button
+* `dial_<dial name>_sensitivity`: fine or coarse
+* `selected_layer`, `selected_layer_count`: the layers selected in Pixera (`selected_timeline` above has the timelines)
+* `selected_opacity`, `selected_position_x` (and the other position, scale and rotation axes): values of the first selected layer
+* `dial_last_name` / `dial_last_value`: the last timeline or layer parameter changed from Companion (one for all buttons; use the Dial Value feedback for a value per button)
+* Changes made in Pixera itself show up when polling is enabled
 
 ** Response
 * API Commands returns Handles if available

@@ -4177,6 +4177,7 @@ export default {
 				}
 			},
 		};
+		Object.assign(actions, self.getDialActions());
 		//set the actions
 		//self.log('debug', 'set actions')
 		self.setActionDefinitions(actions);

@@ -209,6 +209,7 @@ export default {
 					return { color: feedback.options.disconnected_fg, bgcolor: feedback.options.disconnected_bg };
 				},
 			},
+			...self.getDialFeedbacks(),
 		};
 		self.setFeedbackDefinitions(feedbacks);
 	},

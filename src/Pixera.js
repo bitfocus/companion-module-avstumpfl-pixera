@@ -12,6 +12,7 @@ const REBUILD_BACKOFF_MAX = 60000;
 const DISCOVERY_RETRY = 15000;
 // Pixera does not announce renamed timelines, so names are re-read at this rate
 const NAME_CHECK_INTERVAL = 5000;
+const LAYER_REFRESH = 10000;
 
 class Pixera {
 	constructor(instance, config) {
@@ -27,6 +28,7 @@ class Pixera {
 		this.nextRebuildAt = 0;
 		this.discoveryPending = true;
 		this.lastDiscovery = 0;
+		this.lastLayerRefresh = Date.now();
 		this.createSocket();
 		this.watchdog = setInterval(this.checkLink.bind(this), WATCHDOG_INTERVAL);
 	}
@@ -133,6 +135,7 @@ class Pixera {
 		clearInterval(self.getSelectedTimelines);
 		clearInterval(this.watchdog);
 		clearTimeout(this.timelineRefreshTimer);
+		self.stopFades();
 		if (this.socket) {
 			this.socket.destroy();
 			delete this.socket;
@@ -391,6 +394,11 @@ class Pixera {
 				});
 			}
 		}
+		// pick up layers added or renamed in Pixera for the layer dropdowns
+		if (now - this.lastLayerRefresh > LAYER_REFRESH) {
+			this.lastLayerRefresh = now;
+			self.refreshTimelineLayers();
+		}
 		// discovery runs on connect, which can land before the engine is ready to
 		// answer; without this the dropdowns stay empty until a manual reconnect
 		if (this.discoveryPending && now - this.lastDiscovery > DISCOVERY_RETRY) {
@@ -487,6 +495,7 @@ class Pixera {
 				handle: self.CHOICES_LIVESYSTEMHANDLE[i],
 			});
 		}
+		self.pollDials();
 	}
 	initLiveSystems() {
 		let self = this.instance;
@@ -556,6 +565,7 @@ class Pixera {
 		self.INDEX_OUTPUT = 0;
 		self.INDEX_RESOURCE = 0;
 		self.INDEX_RESOURCEFOLDER = 0;
+		self.resetDialState();
 	}
 	initScreens() {
 		let self = this.instance;
@@ -575,6 +585,9 @@ class Pixera {
 			}
 			if (jsonData.id == undefined) {
 				self.log('debug', 'id is missing in rec data: ' + data);
+				return;
+			}
+			if (self.handleDialReply(jsonData)) {
 				return;
 			}
 			switch (jsonData.id) {
@@ -662,6 +675,7 @@ class Pixera {
 							}
 						}
 						self.scheduleRefresh();
+						self.requestTimelineLayers(handle);
 					}
 					break;
 				case 13: //Pixera.Screens.getScreens
@@ -1371,6 +1385,7 @@ class Pixera {
 						if (result != null) {
 							self.SELECTEDTIMELINES = result;
 							self.updateSelectedTimelineVariable();
+							self.selectionPolled();
 						}
 					}
 					break;

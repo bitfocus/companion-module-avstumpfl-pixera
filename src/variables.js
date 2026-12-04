@@ -183,12 +183,16 @@ export default {
 				{ variableId: varId + '_connected', name: 'Live system ' + ls.label + ': connected (true/false)' }
 			);
 		}
+		// Stream Deck+ dials: opacity/transform per layer, selection, fine/coarse (src/dials.js)
+		let dials = this.dialVariableDefinitions();
+		defs.push(...dials.definitions);
 		this.VARIABLE_CACHE = {};
 		// base 2.x takes the definitions as an object keyed by variable id
 		let definitions = {};
 		for (let def of defs) definitions[def.variableId] = { name: def.name };
 		this.setVariableDefinitions(definitions);
 		this.updateAllVariables();
+		this.setVariableValues(dials.values);
 	},
 	// only sends values that changed since the last call
 	setVars(values) {

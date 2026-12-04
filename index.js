@@ -6,6 +6,9 @@ import actions from './src/actions.js'
 import feedbacks from './src/feedbacks.js'
 import variables from './src/variables.js'
 import presets from './src/presets.js'
+import dials from './src/dials.js'
+import opacity from './src/opacity.js'
+import transform from './src/transform.js'
 import { UpgradeScripts } from './src/upgrades.js'
 
 export { UpgradeScripts }
@@ -21,6 +24,9 @@ export default class PixeraInstance extends InstanceBase {
 				...feedbacks,
 				...variables,
 				...presets,
+				...dials,
+				...opacity,
+				...transform,
 			})
 		}
 
@@ -61,6 +67,8 @@ export default class PixeraInstance extends InstanceBase {
 		self.INDEX_OUTPUT = 0;
 		self.INDEX_RESOURCE = 0;
 		self.INDEX_RESOURCEFOLDER = 0;
+		self.initDialSensitivity();
+		self.resetDialState();
 
 		self.initFeedbacks();
 		self.initVariableDefinitions();

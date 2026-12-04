@@ -179,6 +179,17 @@ export default {
 			presets[id].group.presets.push(id);
 			delete presets[id].group;
 		}
+		// Stream Deck+ dials (src/dials.js): Dials and Displays groups in each timeline's section,
+		// and a section of their own for the layer selected in Pixera
+		let dials = self.dialPresetDefinitions();
+		for (let section of structure) {
+			let timeline = self.getTimelines().find((tl) => tl.idVarId == section.id);
+			if (timeline && dials.timelineGroups[timeline.handle]) {
+				section.definitions.push(...dials.timelineGroups[timeline.handle]);
+			}
+		}
+		Object.assign(presets, dials.presets);
+		structure.push(...dials.sections);
 		if (liveSystems.presets.length > 0) {
 			structure.push({ id: 'livesystems', name: 'Live Systems', definitions: [liveSystems] });
 		}
