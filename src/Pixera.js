@@ -12,6 +12,11 @@ const REBUILD_BACKOFF_MAX = 60000;
 const DISCOVERY_RETRY = 15000;
 // Pixera does not announce renamed timelines, so names are re-read at this rate
 const NAME_CHECK_INTERVAL = 5000;
+const FRAME_HEADER = Buffer.from('pxr1');
+// request() uses its own id range, so its replies never reach the numbered cases below
+const REQUEST_ID_FIRST = 100000;
+const REQUEST_ID_LAST = 999999;
+const REQUEST_TIMEOUT = 5000;
 
 class Pixera {
 	constructor(instance, config) {
@@ -58,72 +63,27 @@ class Pixera {
 			this.socket.on('connect', () => {
 				this.onConnected();
 			});
-			let currentLength = 0;
-			let splittetMessage = '';
+			// pxr1 framing: 4 header bytes, a little-endian uint32 body length, then a UTF-8 JSON body.
+			// Replies can arrive split over several chunks or several in one chunk, so bytes are
+			// collected until a whole frame is there.
+			this.rxBuffer = Buffer.alloc(0);
 			this.socket.on('data', (chunk) => {
 				this.lastRx = Date.now();
 				this.everReceived = true;
 				this.rebuildCount = 0;
-				//const header = 'pxr1';
-				const header = [112, 120, 114, 49];
-				let messageLength = 0;
-				while(chunk.length>0)
-				{
-					if(currentLength == 0)
-					{
-						if(chunk[0] !== header[0] || chunk[1] !== header[1] || chunk[2] !== header[2] || chunk[3] !== header[3])
-						{
-							//console.log('debug','-------------------------------')
-							//console.log('debug', 'header was not correct');
-							//console.log('debug', chunk.toString('utf8'));
-							splittetMessage = '';
-							break;
-						}
-						messageLength = chunk[4] + (chunk[5]<<8) + (chunk[6]<<16) + (chunk[7]<<24);
-						//console.log('debug',chunk[4],chunk[5],chunk[6],chunk[7])
-						if(messageLength<=(chunk.length-8))
-						{
-							splittetMessage += chunk.subarray(0,messageLength+8);
-						}
-						else
-						{
-							//break loop and wait for next chunk to combine
-							splittetMessage += chunk.subarray(0,chunk.length);
-							currentLength += messageLength+8-chunk.length;
-							break;
-						}
-						//console.log('debug',messageLength + " - Size MSG " + (chunk.length));
-						//console.log(splittetMessage.toString('utf8'));
-						if(splittetMessage.length+1 === chunk.length)
-						{
-							chunk = [];
-						}
-						else
-							chunk = chunk.subarray(messageLength+8,chunk.length);
-						//console.log('debug',chunk.length);
+				this.rxBuffer = this.rxBuffer.length ? Buffer.concat([this.rxBuffer, chunk]) : chunk;
+				while (this.rxBuffer.length >= 8) {
+					if (this.rxBuffer.compare(FRAME_HEADER, 0, 4, 0, 4) !== 0) {
+						self.log('warn', 'Dropping data without a pxr1 header');
+						this.rxBuffer = Buffer.alloc(0);
+						break;
 					}
-					else
-					{
-						//console.log('debug', 'combine splitted message');
-						if(currentLength<=chunk.length)
-						{
-							splittetMessage += chunk.subarray(0,currentLength);
-							chunk = chunk.subarray(currentLength,chunk.length);
-							currentLength = 0;
-							//console.log('debug',splittetMessage);
-						}
-						else
-						{
-							console.log('debug','---------');
-							console.log('error','error split second time');
-						}
-
-					}
-					let splitChunk = splittetMessage.substring(8,splittetMessage.length).toString('utf8');
-					this.processReceivedData(splitChunk);
-					splittetMessage = '';
-					
-			}
+					let length = this.rxBuffer.readUInt32LE(4);
+					if (this.rxBuffer.length < 8 + length) break;
+					let body = this.rxBuffer.toString('utf8', 8, 8 + length);
+					this.rxBuffer = this.rxBuffer.subarray(8 + length);
+					this.processReceivedData(body);
+				}
 			});
 		}
 	}
@@ -133,6 +93,13 @@ class Pixera {
 		clearInterval(self.getSelectedTimelines);
 		clearInterval(this.watchdog);
 		clearTimeout(this.timelineRefreshTimer);
+		if (this.pending) {
+			for (let job of this.pending.values()) {
+				clearTimeout(job.timer);
+				job.reject(new Error('connection closed'));
+			}
+			this.pending.clear();
+		}
 		if (this.socket) {
 			this.socket.destroy();
 			delete this.socket;
@@ -441,25 +408,45 @@ class Pixera {
 			this.sendBuffer(sendBuffer);
 		}
 	}
-	prependHeader(body) {
-		let self = this;
-		var result = [];
-
-		for (let i = 0; i < body.length; i++) {
-			let hex = body.charCodeAt(i).toString(16);
-			result = result.concat(this.roughScale(hex, 16));
-		}
-
-		var preHeader = [112, 120, 114, 49, body.length, 0, 0, 0];
-		const buf = Buffer.from(preHeader.concat(result));
-		return buf;
+	// Sends a command and resolves with its result. Each call gets its own id, so
+	// several requests can be in flight at once without sharing state.
+	request(method, params) {
+		return new Promise((resolve, reject) => {
+			if (!this.socket || !this.socket.isConnected) {
+				reject(new Error('Pixera not connected'));
+				return;
+			}
+			if (!this.pending) this.pending = new Map();
+			if (!this.nextRequestId || this.nextRequestId >= REQUEST_ID_LAST) this.nextRequestId = REQUEST_ID_FIRST;
+			else this.nextRequestId++;
+			let id = this.nextRequestId;
+			let timer = setTimeout(() => {
+				this.pending.delete(id);
+				reject(new Error(method + ' got no reply'));
+			}, REQUEST_TIMEOUT);
+			this.pending.set(id, { resolve, reject, timer, method });
+			this.sendParams(id, method, params);
+		});
 	}
-	roughScale(x, base) {
-		var parsed = parseInt(x, base);
-		if (isNaN(parsed)) {
-			return 0;
+	settleRequest(jsonData) {
+		let job = this.pending && this.pending.get(jsonData.id);
+		if (!job) return false;
+		this.pending.delete(jsonData.id);
+		clearTimeout(job.timer);
+		if (jsonData.error) {
+			let message = jsonData.error.message || JSON.stringify(jsonData.error);
+			job.reject(new Error(job.method + ': ' + message));
+		} else {
+			job.resolve(jsonData.result);
 		}
-		return parsed;
+		return true;
+	}
+	prependHeader(body) {
+		let payload = Buffer.from(body, 'utf8');
+		let header = Buffer.alloc(8);
+		FRAME_HEADER.copy(header, 0);
+		header.writeUInt32LE(payload.length, 4);
+		return Buffer.concat([header, payload]);
 	}
 	sendBuffer(cmd) {
 		let self = this.instance;
@@ -577,6 +564,7 @@ class Pixera {
 				self.log('debug', 'id is missing in rec data: ' + data);
 				return;
 			}
+			if (this.settleRequest(jsonData)) return;
 			switch (jsonData.id) {
 				case 0: //none
 					break;

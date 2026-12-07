@@ -6,6 +6,7 @@ import actions from './src/actions.js'
 import feedbacks from './src/feedbacks.js'
 import variables from './src/variables.js'
 import presets from './src/presets.js'
+import programming from './src/programming.js'
 import { UpgradeScripts } from './src/upgrades.js'
 
 export { UpgradeScripts }
@@ -21,6 +22,7 @@ export default class PixeraInstance extends InstanceBase {
 				...feedbacks,
 				...variables,
 				...presets,
+				...programming,
 			})
 		}
 
