@@ -212,6 +212,7 @@ class Pixera {
 					touched.timelines.add(tl);
 					touched.feedbacks.add('timeline_state');
 					touched.feedbacks.add('timeline_transport_is');
+					touched.feedbacks.add('countdown_under');
 				}
 				break;
 			case 'timelinePositions':
@@ -234,6 +235,7 @@ class Pixera {
 					tl.countdownKnown = true;
 					touched.timelines.add(tl);
 					touched.feedbacks.add('timeline_countdowns');
+					touched.feedbacks.add('countdown_under');
 				}
 				break;
 			case 'cueApplied':
@@ -544,6 +546,7 @@ class Pixera {
 		self.INDEX_RESOURCE = 0;
 		self.INDEX_RESOURCEFOLDER = 0;
 		self.resetDials();
+		self.resetStatus();
 	}
 	initScreens() {
 		let self = this.instance;
@@ -1366,6 +1369,7 @@ class Pixera {
 							self.updateSelectedTimelineVariable();
 						}
 						self.pollDials();
+						self.pollStatus();
 					}
 					break;
 			}

@@ -149,6 +149,7 @@ export default {
 			{ variableId: 'api_revision', name: 'Pixera API revision' },
 			{ variableId: 'timeline_count', name: 'Number of timelines' },
 			{ variableId: 'selected_timeline', name: 'Name(s) of the selected timeline(s)' },
+			{ variableId: 'workspace', name: 'Pixera workspace shown (Screens, Mapping, Compositing ...)' },
 		];
 		const timelineDefs = (prefix, n) => [
 			{ variableId: prefix + '_name', name: n + ': name' },
@@ -166,6 +167,8 @@ export default {
 			{ variableId: prefix + '_cue_count', name: n + ': number of cues' },
 			{ variableId: prefix + '_opacity', name: n + ': opacity (0-1)' },
 			{ variableId: prefix + '_fps', name: n + ': frames per second' },
+			{ variableId: prefix + '_countdown_kind', name: n + ': what the countdown counts (to cue / cue wait)' },
+			{ variableId: prefix + '_preview_edit', name: n + ': preview edit (Off / On (Play|Pause|Stop))' },
 		];
 		for (let tl of this.getTimelines()) {
 			if (!tl.varId) continue;
@@ -232,6 +235,8 @@ export default {
 		values[p + '_cue_count'] = tl.cues ? tl.cues.length : 0;
 		values[p + '_opacity'] = opacity;
 		values[p + '_fps'] = tl.fps || '';
+		values[p + '_countdown_kind'] = this.countdownKind(tl);
+		values[p + '_preview_edit'] = this.previewEditLabel(tl);
 		return values;
 	},
 	updateTimelineVariables(tl) {
@@ -260,6 +265,7 @@ export default {
 			connected: this.PIXERA_LINK_UP === true ? 'true' : 'false',
 			api_revision: this.VERSION !== undefined ? this.VERSION : '',
 			timeline_count: this.getTimelines().length,
+			workspace: this.workspaceLabel(this.APP_MODE),
 		};
 		for (let tl of this.getTimelines()) {
 			Object.assign(values, this.timelineVariableValues(tl));
