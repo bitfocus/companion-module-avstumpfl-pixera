@@ -4186,6 +4186,7 @@ export default {
 			},
 		};
 		Object.assign(actions, self.programmingActions());
+		Object.assign(actions, self.dialActions());
 
 		self.setActionDefinitions(actions);
 	},

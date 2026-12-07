@@ -183,6 +183,7 @@ export default {
 				{ variableId: varId + '_connected', name: 'Live system ' + ls.label + ': connected (true/false)' }
 			);
 		}
+		defs = defs.concat(this.dialVariableDefinitions());
 		this.VARIABLE_CACHE = {};
 		// base 2.x takes the definitions as an object keyed by variable id
 		let definitions = {};
@@ -266,6 +267,7 @@ export default {
 		this.setVars(values);
 		this.updateLiveSystemVariables();
 		this.updateSelectedTimelineVariable();
+		this.setVars(this.dialVariableValues());
 	},
 
 	// ---------- definition refresh ----------

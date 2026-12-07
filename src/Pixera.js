@@ -543,6 +543,7 @@ class Pixera {
 		self.INDEX_OUTPUT = 0;
 		self.INDEX_RESOURCE = 0;
 		self.INDEX_RESOURCEFOLDER = 0;
+		self.resetDials();
 	}
 	initScreens() {
 		let self = this.instance;
@@ -649,6 +650,8 @@ class Pixera {
 								self.CHOICES_TIMELINEFEEDBACK[k]['fps'] = result['fps']; //set timeline fps for feedback
 							}
 						}
+						// the layer dropdowns of the dial actions
+						self.refreshLayers(handle).catch((e) => self.log('debug', 'Layers: ' + e.message));
 						self.scheduleRefresh();
 					}
 					break;
@@ -1293,6 +1296,8 @@ class Pixera {
 					{
 						let tl = self.findTimelineByHandle(jsonData.context ? jsonData.context.handle : null);
 						if (!tl || typeof jsonData.result !== 'number') break;
+						// a reply sent before a dial turn would undo it
+						if (Date.now() - (tl.opacityLocalAt || 0) < 1000) break;
 						if (tl.opacity !== jsonData.result) {
 							tl.opacity = jsonData.result;
 							self.updateTimelineVariables(tl);
@@ -1360,6 +1365,7 @@ class Pixera {
 							self.SELECTEDTIMELINES = result;
 							self.updateSelectedTimelineVariable();
 						}
+						self.pollDials();
 					}
 					break;
 			}

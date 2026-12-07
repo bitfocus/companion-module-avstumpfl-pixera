@@ -67,6 +67,15 @@ All times are in seconds. Where a fade can be left empty, Pixera's own fade is u
 * Workspace (screens, mapping, outer/inner compositing or toggle), Preview Camera 1 to 5, Preview Edit (enter, back to the playhead, or take the edit time)
 * Outputs Active (on/off), Test Pattern, On-Screen Statistics
 
+** Stream Deck+ dials
+Presets in the "Stream Deck+ dials" sections are ready for the dials: turning changes the value, pressing switches between a fine and a coarse step. There is a section per timeline (its opacity, and per layer opacity, position X/Y, size and rotation) and one for whatever layer is selected in Pixera. The "Displays" presets show the same value on a normal button, orange while the dial is on its coarse step.
+* Timeline Opacity Adjust, Layer Opacity Adjust (increase, decrease, set, toggle 0/100%)
+* Layer Position / Size / Rotation Adjust, per axis. Size "X and Y" keeps the aspect ratio. Size is in pixels, as in the Pixera timeline.
+* Pick a layer from the list, or "Selected Layer(s)" for the layers selected in Pixera. The layer lists update every 10 seconds.
+* Dial Sensitivity: switches a named dial between fine and coarse; the dial actions with the same dial name follow it.
+* Feedbacks: Dial value text, Dial sensitivity is coarse, Opacity level (timeline or layer)
+* Variables: layer opacity per layer, the selected layer and its values, the last changed value, and the fine/coarse state per dial
+
 ** Implemented Feedback
 * Timeline: transport is Play / Pause / Stop (boolean)
 * Cue: is the current cue (boolean)
