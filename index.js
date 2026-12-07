@@ -8,6 +8,7 @@ import variables from './src/variables.js'
 import presets from './src/presets.js'
 import programming from './src/programming.js'
 import dials from './src/dials.js'
+import status from './src/status.js'
 import { UpgradeScripts } from './src/upgrades.js'
 
 export { UpgradeScripts }
@@ -25,6 +26,7 @@ export default class PixeraInstance extends InstanceBase {
 				...presets,
 				...programming,
 				...dials,
+				...status,
 			})
 		}
 
@@ -66,6 +68,7 @@ export default class PixeraInstance extends InstanceBase {
 		self.INDEX_RESOURCE = 0;
 		self.INDEX_RESOURCEFOLDER = 0;
 		self.initDials();
+		self.resetStatus();
 
 		self.initFeedbacks();
 		self.initVariableDefinitions();

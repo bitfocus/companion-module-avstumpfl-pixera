@@ -17,11 +17,15 @@ Per timeline (the name is turned into lowercase with `_`, e.g. timeline "Main Sh
 * `$(pixera:tl_main_show_countdown)`: countdown HH:MM:SS:FF
 * `$(pixera:tl_main_show_cue)` / `_cue_number`: current cue
 * `$(pixera:tl_main_show_next_cue)` / `_next_cue_number`: next cue
+* `$(pixera:tl_main_show_countdown_kind)`: what the countdown counts: `to cue` or `cue wait`
+* `$(pixera:tl_main_show_preview_edit)`: `Off`, or `On (Play)` / `On (Pause)` / `On (Stop)`
 * `_cue_count`, `_opacity` (refreshed every 2 s), `_fps`, `_name`
 
 Every timeline variable also exists with the timeline's Pixera ID (handle) instead of its name, e.g. `$(pixera:tl_6511533668781846_timecode_short)`. These keep working when the timeline is renamed or reordered, and the presets use them. Renames are picked up within 5 seconds. The handle is shown in Pixera via right-click > Copy Handle to Clipboard.
 
 Per live system (e.g. "Server A" becomes `ls_server_a`): `_state`, `_connected`.
+
+`$(pixera:workspace)`: the workspace Pixera shows (Screens, Mapping, Compositing (outer) / (inner), Settings, ...).
 
 General: `connected`, `api_revision`, `timeline_count`, `selected_timeline`.
 
@@ -81,6 +85,9 @@ Presets in the "Stream Deck+ dials" sections are ready for the dials: turning ch
 * Cue: is the current cue (boolean)
 * Cue: is the next cue (boolean)
 * Live System: is connected (boolean)
+* Pixera: workspace is (boolean)
+* Timeline: preview edit is on, optionally in one transport state (boolean)
+* Timeline: countdown under N seconds, to the next cue and/or a cue wait (boolean)
 * Button Color Timeline State
 * Button Text Timeline Timecode (hour, minute, second, frame or full timecode)
 * Button Text Timeline Remain
