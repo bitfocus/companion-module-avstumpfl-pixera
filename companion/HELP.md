@@ -29,8 +29,10 @@ Per live system (e.g. "Server A" becomes `ls_server_a`): `_state`, `_connected`.
 
 General: `connected`, `api_revision`, `timeline_count`, `selected_timeline`.
 
+Selected timeline: every timeline variable also exists as `selected_timeline_...` (e.g. `$(pixera:selected_timeline_timecode_short)`), plus `selected_timeline_zoom` and `selected_timeline_handle`. They follow the first timeline selected in Pixera.
+
 ** Presets
-Generated from the connected project and rebuilt when timelines or cues change. Each timeline gets its own section, **Timeline: <name>**, with two groups:
+Generated from the connected project and rebuilt when timelines or cues change. A **Selected Timeline** section has transport, cue and display buttons that follow the selection in Pixera. Each timeline gets its own section, **Timeline: <name>**, with two groups:
 * **Transport, cues and displays**: Play, Pause, Stop, Play/Pause toggle, Previous/Next cue, timecode, countdown and current/next cue displays
 * **GoTo Cues**: a Next Cue button (blends over 50 frames), then one "go to cue" button per cue, blue while it is the current cue and amber while it is next
 
@@ -52,6 +54,7 @@ The **Live Systems** section has a status button per live system.
 * Blend to Cue by Name
 * Blend to Next Cue
 * Blend to Prev Cue
+* Selected Timeline Zoom Adjust
 * Timeline Opacity				
 * Timeline SMPTE Mode				
 * Timeline Fade Opacity			(StartOpacityAnimation)
