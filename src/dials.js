@@ -1123,6 +1123,19 @@ export default {
 					5,
 				),
 			],
+			[
+				'dial_selected_timeline_opacity',
+				dialPreset(
+					'Selected Timeline Opacity',
+					'$(pixera:selected_timeline)\\nOpacity',
+					{ target: 'timeline_opacity', timeline: SELECTED },
+					'selected_timeline_opacity',
+					'timeline_opacity_adjust',
+					{ timeline: SELECTED },
+					1,
+					10,
+				),
+			],
 		])
 		let pick = { timeline: SELECTED, layer_selected: SELECTED }
 		let selected = [
