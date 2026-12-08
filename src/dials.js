@@ -1,5 +1,5 @@
-// Stream Deck+ dials: timeline and layer opacity, layer position, size and rotation, each with a
-// fine and a coarse step. Based on the work by MrZapp-LM in PR #56.
+// Stream Deck+ dials: timeline and layer opacity, timeline zoom, layer position, size and rotation,
+// each with a fine and a coarse step. Based on the work by MrZapp-LM in PR #56.
 //
 // Turning a dial changes a value the module keeps itself, so fast turns never wait for Pixera.
 // A value is read once (through pixera.request), the turns that came in meanwhile are applied
@@ -22,6 +22,9 @@ const POLL_MIN_INTERVAL = 500
 const LOCAL_CHANGE_HOLD = 1000
 // a layer's parameter lookup that failed is tried again after this
 const PARAM_RETRY = 5000
+// the zoom range Pixera accepts
+const MIN_ZOOM = 0.01
+const MAX_ZOOM = 60
 
 const WHITE = combineRgb(255, 255, 255)
 const BLACK = combineRgb(0, 0, 0)
@@ -47,6 +50,7 @@ const STEP_MODES = [
 const VALUE_TARGETS = [
 	{ id: 'layer_opacity', label: 'Layer Opacity', short: 'Opacity' },
 	{ id: 'timeline_opacity', label: 'Timeline Opacity', short: 'Opacity' },
+	{ id: 'timeline_zoom', label: 'Timeline Zoom', short: 'Zoom' },
 	{ id: 'position', label: 'Layer Position', short: 'Pos' },
 	{ id: 'scale', label: 'Layer Size', short: 'Size' },
 	{ id: 'rotation', label: 'Layer Rotation', short: 'Rot' },
@@ -55,6 +59,11 @@ const VALUE_TARGETS = [
 const clamp01 = (value) => Math.min(1, Math.max(0, Math.round(value * 1e6) / 1e6))
 const percent = (value) => Math.round(value * 1000) / 10
 const round = (value) => Math.round(value * 1000) / 1000
+// Pixera shows two decimals
+const clampZoom = (value) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100))
+// Same behaviour as the zoom module in Pixera Control: a full step above a zoom of 1.0, tenths as
+// soon as the step would take the factor below it, so the range under 1.0 stays reachable.
+const stepZoom = (current, step) => clampZoom(current + step / (current - Math.abs(step) < 1 ? 10 : 1))
 const layerOptionId = (timeline) => (timeline === SELECTED ? 'layer_selected' : 'layer_' + timeline)
 
 export default {
@@ -78,6 +87,7 @@ export default {
 		this.DIAL_LAST_POLL = 0
 		this.DIAL_LAYER_REFRESH = 0
 		this.SELECTED_FIRST = null
+		this.DIAL_SELECTION = ''
 		// variable ids that have a definition
 		this.DIAL_DEFINED = {}
 	},
@@ -197,13 +207,21 @@ export default {
 		}
 		return state
 	},
-	// key: 'timeline:<h>:opacity', 'layer:<h>:opacity' or 'layer:<h>:<position|scale|rotation>:<axis>'
+	// key: 'timeline:<h>:opacity', 'timeline:<h>:zoom', 'layer:<h>:opacity' or 'layer:<h>:<position|scale|rotation>:<axis>'
 	parseKey(key) {
 		let [scope, handle, kind, axis] = key.split(':')
 		return { scope: scope, handle: parseInt(handle), kind: kind, axis: axis }
 	},
 	async readValue(key) {
 		let k = this.parseKey(key)
+		if (k.kind === 'zoom') {
+			let result = await this.dialRequest('Pixera.Timelines.Timeline.getZoomFactor', { handle: k.handle })
+			// Pixera can report 0 for a timeline that is no longer selected; the last known factor stays then
+			if (typeof result !== 'number' || result <= 0) {
+				throw new Error('no zoom factor for ' + this.dialTimelineName(k.handle))
+			}
+			return round(result)
+		}
 		if (k.kind === 'opacity') {
 			let method = k.scope === 'timeline' ? 'Pixera.Timelines.Timeline.getOpacity' : 'Pixera.Timelines.Layer.getOpacity'
 			let result = await this.dialRequest(method, { handle: k.handle })
@@ -227,6 +245,11 @@ export default {
 	},
 	async writeValue(key, value) {
 		let k = this.parseKey(key)
+		if (k.kind === 'zoom') {
+			this.log('debug', 'Timeline Zoom: ' + this.dialTimelineName(k.handle) + ' -> ' + value)
+			this.dialSend('Pixera.Timelines.Timeline.setZoomFactor', { handle: k.handle, zoomFactor: value })
+			return
+		}
 		if (k.kind === 'opacity') {
 			let method = k.scope === 'timeline' ? 'Pixera.Timelines.Timeline.setOpacity' : 'Pixera.Timelines.Layer.setOpacity'
 			this.dialSend(method, { handle: k.handle, value: value })
@@ -280,6 +303,7 @@ export default {
 		}
 	},
 	applyOperation(key, current, op) {
+		if (key.endsWith(':zoom')) return op.mode === 'set' ? clampZoom(op.value) : stepZoom(current, op.value)
 		let opacity = key.endsWith(':opacity')
 		let value
 		if (op.mode === 'set') value = op.value
@@ -366,6 +390,12 @@ export default {
 	// ---------- polling (called from the module's poll loop) ----------
 	pollDials() {
 		let now = Date.now()
+		// displays that follow the selected timeline must redraw even when no value changed
+		let selection = (this.SELECTEDTIMELINES || []).join(',')
+		if (selection !== this.DIAL_SELECTION) {
+			this.DIAL_SELECTION = selection
+			this.checkFeedbacks('dial_value', 'opacity_level')
+		}
 		if (now - this.DIAL_LAYER_REFRESH > LAYER_REFRESH) this.refreshAllLayers()
 		if (now - this.DIAL_LAST_POLL < POLL_MIN_INTERVAL) return
 		this.DIAL_LAST_POLL = now
@@ -498,7 +528,7 @@ export default {
 		if (!fromPoll) {
 			let k = this.parseKey(key)
 			let name = k.scope === 'timeline' ? this.dialTimelineName(k.handle) : this.dialLayerName(k.handle)
-			let what = k.kind === 'opacity' ? 'Opacity' : TRANSFORMS[k.kind].label + ' ' + k.axis
+			let what = k.kind === 'opacity' ? 'Opacity' : k.kind === 'zoom' ? 'Zoom' : TRANSFORMS[k.kind].label + ' ' + k.axis
 			values.dial_last_name = name + ' ' + what
 			values.dial_last_value = this.displayValue(key)
 		}
@@ -686,6 +716,39 @@ export default {
 			},
 		}
 
+		actions.timeline_zoom_adjust = {
+			name: 'Selected Timeline Zoom Adjust (Set/Step)',
+			description:
+				'Zooms the timeline selected in Pixera.',
+			options: [
+				self.modeOption(STEP_MODES),
+				{
+					type: 'number',
+					label: 'Zoom factor (0.1 - 60.0)',
+					id: 'value',
+					default: 1,
+					min: MIN_ZOOM,
+					max: MAX_ZOOM,
+					step: 0.01,
+					isVisibleExpression: "$(options:mode) == 'set'",
+				},
+				...self.stepOptions('', 1, 5),
+			],
+			subscribe: register,
+			callback: async (event) => {
+				let opt = event.options
+				// Pixera only keeps the zoom of a timeline while it is selected
+				let handles = (self.SELECTEDTIMELINES || []).filter((h) => h > 0)
+				if (handles.length === 0) self.log('warn', 'Timeline Zoom: no timeline selected')
+				let step = self.dialStep(opt)
+				let op =
+					opt.mode === 'set'
+						? { mode: 'set', value: parseFloat(opt.value) || 1 }
+						: { mode: 'step', value: opt.mode === 'decrease' ? -step : step }
+				await Promise.all(handles.map((h) => self.adjustValue('timeline:' + h + ':zoom', op)))
+			},
+		}
+
 		for (let kind in TRANSFORMS) {
 			let transform = TRANSFORMS[kind]
 			let axes = AXES.map((a) => ({ id: a, label: a }))
@@ -771,7 +834,14 @@ export default {
 						choices: VALUE_TARGETS.map((t) => ({ id: t.id, label: t.label })),
 						disableAutoExpression: true,
 					},
-					...self.timelineLayerOptions("$(options:target) != 'timeline_opacity'"),
+					// zoom always shows the selected timeline, so it has no timeline to pick
+					...self
+						.timelineLayerOptions("$(options:target) != 'timeline_opacity' && $(options:target) != 'timeline_zoom'")
+						.map((o) =>
+							o.id === 'timeline'
+								? Object.assign(o, { isVisibleExpression: "$(options:target) != 'timeline_zoom'" })
+								: o,
+						),
 					{
 						type: 'dropdown',
 						label: 'Axis',
@@ -870,6 +940,15 @@ export default {
 			name = timeline > 0 ? this.dialTimelineName(timeline) : 'no timeline'
 			let opacity = timeline > 0 ? this.opacityFor('timeline', { timeline: timeline }) : null
 			value = opacity === null ? '-' : percent(opacity) + '%'
+		} else if (target.id === 'timeline_zoom') {
+			let timeline = (this.SELECTEDTIMELINES || [])[0]
+			name = timeline > 0 ? this.dialTimelineName(timeline) : 'no timeline'
+			value = '-'
+			if (timeline > 0) {
+				let key = 'timeline:' + timeline + ':zoom'
+				if (this.activate(key).value === null) this.refreshValue(key)
+				value = this.displayValue(key)
+			}
 		} else {
 			let layer = this.displayLayer(opt)
 			if (layer === null) {
@@ -1025,6 +1104,21 @@ export default {
 		}
 
 		// whatever is selected in Pixera
+		addSection('dials_selected_timeline', 'Stream Deck+ dials: Selected Timeline', [
+			[
+				'dial_selected_zoom',
+				dialPreset(
+					'Selected Timeline Zoom',
+					'$(pixera:selected_timeline)\\nZoom',
+					{ target: 'timeline_zoom' },
+					'selected_zoom',
+					'timeline_zoom_adjust',
+					{},
+					1,
+					5,
+				),
+			],
+		])
 		let pick = { timeline: SELECTED, layer_selected: SELECTED }
 		let selected = [
 			[

@@ -52,6 +52,7 @@ The **Live Systems** section has a status button per live system.
 * Blend to Cue by Name
 * Blend to Next Cue
 * Blend to Prev Cue
+* Selected Timeline Zoom Adjust
 * Timeline Opacity				
 * Timeline SMPTE Mode				
 * Timeline Fade Opacity			(StartOpacityAnimation)
