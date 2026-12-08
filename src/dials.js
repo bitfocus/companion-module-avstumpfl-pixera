@@ -396,6 +396,9 @@ export default {
 			this.DIAL_SELECTION = selection
 			this.checkFeedbacks('dial_value', 'opacity_level')
 		}
+		// the zoom of the selected timeline is always read, for its variable
+		let first = (this.SELECTEDTIMELINES || [])[0]
+		if (first > 0) this.activate('timeline:' + first + ':zoom')
 		if (now - this.DIAL_LAYER_REFRESH > LAYER_REFRESH) this.refreshAllLayers()
 		if (now - this.DIAL_LAST_POLL < POLL_MIN_INTERVAL) return
 		this.DIAL_LAST_POLL = now
@@ -533,6 +536,9 @@ export default {
 			values.dial_last_value = this.displayValue(key)
 		}
 		let k = this.parseKey(key)
+		if (k.kind === 'zoom' && k.handle === (this.SELECTEDTIMELINES || [])[0]) {
+			values.selected_timeline_zoom = this.displayValue(key)
+		}
 		if (k.scope === 'layer' && k.handle === this.SELECTED_FIRST) Object.assign(values, this.selectionValues())
 		this.setVars(values)
 		this.checkFeedbacks('dial_value', 'opacity_level')
@@ -718,8 +724,7 @@ export default {
 
 		actions.timeline_zoom_adjust = {
 			name: 'Selected Timeline Zoom Adjust (Set/Step)',
-			description:
-				'Zooms the timeline selected in Pixera.',
+			description: 'Zooms the timeline selected in Pixera.',
 			options: [
 				self.modeOption(STEP_MODES),
 				{

@@ -64,7 +64,9 @@ export default {
 					bgcolor: combineRgb(0, 160, 0),
 				},
 				options: [
-					timelineOption('timeline'),
+					Object.assign(timelineOption('timeline'), {
+						choices: timelineChoices.concat([{ id: '-1', label: 'Selected Timeline' }]),
+					}),
 					{
 						type: 'dropdown',
 						label: 'State',
@@ -78,7 +80,7 @@ export default {
 					},
 				],
 				callback: (feedback) => {
-					let tl = self.findTimeline(feedback.options.timeline);
+					let tl = self.statusTimeline(feedback.options.timeline);
 					return !!tl && String(tl.timelineTransport) === String(feedback.options.state);
 				},
 			},
