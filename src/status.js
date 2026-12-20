@@ -61,7 +61,7 @@ export default {
 		let selection = (this.SELECTEDTIMELINES || []).join(',')
 		if (selection !== this.STATUS_SELECTION) {
 			this.STATUS_SELECTION = selection
-			this.checkFeedbacks('preview_edit_active', 'countdown_under')
+			this.checkFeedbacks('preview_edit_active', 'countdown_under', 'timeline_transport_is')
 		}
 		this.statusRead('Pixera.Ui.getAppMode', null, (mode) => {
 			if (mode === this.APP_MODE) return

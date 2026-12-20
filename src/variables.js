@@ -178,6 +178,11 @@ export default {
 			if (!tl.idVarId) continue;
 			defs.push(...timelineDefs(tl.idVarId, tl.name + ' (by ID)'));
 		}
+		defs.push(...timelineDefs('selected_timeline', 'Selected timeline'), {
+			variableId: 'selected_timeline_zoom',
+			name: 'Selected timeline: zoom factor',
+		});
+		defs.push({ variableId: 'selected_timeline_handle', name: 'Selected timeline: Pixera handle' });
 		for (let ls of this.CHOICES_LIVESYSTEMNAME || []) {
 			let varId = this.LIVESYSTEM_VARIDS[ls.id];
 			if (!varId) continue;
@@ -239,8 +244,20 @@ export default {
 		values[p + '_preview_edit'] = this.previewEditLabel(tl);
 		return values;
 	},
+	// the selected_timeline_* variables follow the first timeline selected in Pixera
+	selectedTimelineValues() {
+		let handle = (this.SELECTEDTIMELINES || [])[0];
+		let tl = this.findTimelineByHandle(handle);
+		let values = this.timelineValuesFor(tl || {}, 'selected_timeline');
+		if (!tl) for (let key in values) values[key] = '';
+		values.selected_timeline_handle = tl ? String(handle) : '';
+		values.selected_timeline_zoom = tl ? this.displayValue('timeline:' + handle + ':zoom') : '';
+		return values;
+	},
 	updateTimelineVariables(tl) {
-		this.setVars(this.timelineVariableValues(tl));
+		let values = this.timelineVariableValues(tl);
+		if (tl && tl.handle == (this.SELECTEDTIMELINES || [])[0]) Object.assign(values, this.selectedTimelineValues());
+		this.setVars(values);
 	},
 	updateLiveSystemVariables() {
 		let values = {};
@@ -258,7 +275,7 @@ export default {
 			.map((h) => this.findTimelineByHandle(h))
 			.filter((tl) => tl && tl.nameKnown)
 			.map((tl) => tl.name);
-		this.setVars({ selected_timeline: names.join(', ') });
+		this.setVars(Object.assign({ selected_timeline: names.join(', ') }, this.selectedTimelineValues()));
 	},
 	updateAllVariables() {
 		let values = {

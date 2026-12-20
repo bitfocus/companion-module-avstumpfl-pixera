@@ -49,6 +49,61 @@ export default {
 		// play and pause buttons skip the red stop colour
 		const playPauseStates = (name) => [isState(name, 1, GREEN), isState(name, 2, YELLOW, BLACK)];
 
+		// the same buttons for whatever timeline is selected in Pixera
+		{
+			let cat = group('selected_timeline_buttons', 'Transport, cues and displays');
+			structure.push({ id: 'selected_timeline', name: 'Selected Timeline', definitions: [cat] });
+			let v = (suffix) => '$(pixera:selected_timeline_' + suffix + ')';
+			let key = 'selected_tl';
+
+			presets[key + '_play'] = button(cat, 'Play', v('name') + '\\nPLAY', [transport(-1, 1)], playPauseStates('-1'));
+			presets[key + '_pause'] = button(cat, 'Pause', v('name') + '\\nPAUSE', [transport(-1, 2)], playPauseStates('-1'));
+			presets[key + '_stop'] = button(cat, 'Stop', v('name') + '\\nSTOP', [transport(-1, 3)], allStates('-1'));
+			presets[key + '_toggle'] = button(
+				cat,
+				'Play / Pause toggle',
+				v('name') + '\\n' + v('state'),
+				[transport(-1, 4)],
+				allStates('-1')
+			);
+			presets[key + '_prev_cue'] = button(cat, 'Previous Cue', v('name') + '\\n< PREV\\n' + v('cue'), [
+				{
+					actionId: 'timeline_prev_cue',
+					options: {
+						timelinename_prev: -1,
+						timelinename_prev_ignore: false,
+						timelinename_prev_blend: false,
+						blend_name_frames: 60,
+					},
+				},
+			]);
+			presets[key + '_next_cue'] = button(cat, 'Next Cue (blend 50 frames)', v('name') + '\\nNEXT >\\n' + v('next_cue'), [
+				{
+					actionId: 'timeline_next_cue',
+					options: {
+						timelinename_next: -1,
+						timelinename_next_ignore: false,
+						timelinename_next_blend: true,
+						blend_name_frames: '50',
+					},
+				},
+			]);
+			presets[key + '_timecode'] = button(cat, 'Timecode display', v('timecode_short'), [], allStates('-1'), {
+				bgcolor: BLACK,
+			});
+			presets[key + '_countdown'] = button(cat, 'Countdown to next cue', v('countdown_short'), [], [], {
+				bgcolor: BLACK,
+			});
+			presets[key + '_cue_display'] = button(
+				cat,
+				'Current / next cue display',
+				v('cue') + '\\n> ' + v('next_cue'),
+				[],
+				[],
+				{ size: '14', bgcolor: BLACK }
+			);
+		}
+
 		for (let tl of self.getTimelines()) {
 			if (!tl.nameKnown || !tl.idVarId) continue;
 			let cat = group(tl.idVarId + '_timeline', 'Transport, cues and displays');
